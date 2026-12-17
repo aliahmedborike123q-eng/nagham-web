@@ -1,5 +1,5 @@
-/* نغم — app shell cache. Audio always comes from the network. */
-var CACHE = 'nagham-v1';
+/* نغم — shell cache (network-first so updates land immediately). Audio always from the network. */
+var CACHE = 'nagham-v3';
 var SHELL = ['./', './index.html', './app.css', './app.js', './catalog.js', './manifest.webmanifest'];
 
 self.addEventListener('install', function (e) {
@@ -14,15 +14,14 @@ self.addEventListener('activate', function (e) {
 
 self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
-  if (e.request.method !== 'GET') return;
-  if (url.origin !== location.origin) return; // never touch audio/CDN requests
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(
-    caches.match(e.request).then(function (hit) {
-      return hit || fetch(e.request).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
-        return res;
-      }).catch(function () { return caches.match('./index.html'); });
+    fetch(e.request).then(function (res) {
+      var copy = res.clone();
+      caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+      return res;
+    }).catch(function () {
+      return caches.match(e.request).then(function (hit) { return hit || caches.match('./index.html'); });
     })
   );
 });
