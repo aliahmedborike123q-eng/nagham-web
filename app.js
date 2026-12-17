@@ -652,7 +652,6 @@
     }
   });
 
-  $('#heroPlay').addEventListener('click', function () {});
   document.addEventListener('click', function (e) {
     if (e.target.closest('#heroPlay')) {
       playTrack(CATALOG[0], CATALOG);
