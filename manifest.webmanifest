@@ -1,0 +1,19 @@
+{
+  "name": "نغم — موسيقى عربية",
+  "short_name": "نغم",
+  "description": "مشغل موسيقى عربية بمصادر مجانية وقانونية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#08080c",
+  "theme_color": "#08080c",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230b0b10'/%3E%3Ctext x='256' y='352' font-size='280' text-anchor='middle' fill='%23e6b455'%3E%D9%86%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
