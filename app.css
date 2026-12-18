@@ -370,3 +370,20 @@ html[dir=rtl] .queue{transform:translateX(-100%)}
   .queue{bottom:calc(var(--player-h) + 60px);width:min(320px,88vw)}
   .toast{bottom:calc(var(--player-h) + 74px)}
 }
+
+.note{
+  background:linear-gradient(135deg,rgba(230,180,85,.10),rgba(46,196,182,.07));
+  border:1px solid rgba(230,180,85,.28);border-radius:16px;padding:18px 20px;margin-bottom:26px;
+}
+.note strong{display:block;font-size:15.5px;margin-bottom:8px;color:var(--gold-2)}
+.note p{margin:0 0 10px;color:#cfccd8;font-size:13.5px;line-height:1.95}
+.note p:last-child{margin-bottom:0}
+
+.np-status{color:var(--gold-2);font-size:11.5px;font-weight:700;min-height:14px}
+.player[data-loading="true"] .play-btn{position:relative;color:transparent}
+.player[data-loading="true"] .play-btn::after{
+  content:"";position:absolute;width:20px;height:20px;border-radius:50%;
+  border:2.5px solid rgba(26,19,5,.35);border-top-color:#1a1305;
+  animation:nagham-spin .7s linear infinite;
+}
+@keyframes nagham-spin{to{transform:rotate(360deg)}}
