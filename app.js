@@ -104,8 +104,79 @@
   /* ---------------- audio ---------------- */
   var audio = $('#audio');
   var player = $('#player');
+  var prefetchEl = new Audio();
+  prefetchEl.preload = 'auto';
+  prefetchEl.muted = true;
 
   function current() { return state.index >= 0 ? byId[state.queue[state.index]] : null; }
+
+  function setLoading(on) {
+    player.dataset.loading = on ? 'true' : 'false';
+    var el = $('#npStatus');
+    if (el) el.textContent = on ? 'جاري التحميل…' : '';
+  }
+
+  function markPlayStart() {
+    window.__naghamT0 = (window.performance || Date).now();
+  }
+
+  function recordTTFA() {
+    if (!window.__naghamT0) return;
+    var ms = Math.round((window.performance || Date).now() - window.__naghamT0);
+    window.__naghamT0 = 0;
+    try {
+      var list = JSON.parse(localStorage.getItem('nagham.ttfa') || '[]');
+      list.push(ms);
+      localStorage.setItem('nagham.ttfa', JSON.stringify(list.slice(-20)));
+    } catch (e) {}
+  }
+
+  var AUDIO_CACHE = 'nagham-audio-v1';
+  var blobURLs = {};
+
+  function getCachedURL(t) {
+    return new Promise(function (resolve) {
+      if (blobURLs[t.id]) { resolve(blobURLs[t.id]); return; }
+      if (!('caches' in window)) { resolve(null); return; }
+      caches.open(AUDIO_CACHE).then(function (c) {
+        return c.match(t.stream).then(function (hit) {
+          if (!hit) { resolve(null); return; }
+          return hit.blob().then(function (b) {
+            var u = URL.createObjectURL(b);
+            blobURLs[t.id] = u;
+            resolve(u);
+          });
+        });
+      }).catch(function () { resolve(null); });
+    });
+  }
+
+  function cacheTrack(t) {
+    if (!t || !('caches' in window)) return;
+    caches.open(AUDIO_CACHE).then(function (c) {
+      return c.match(t.stream).then(function (hit) {
+        if (hit) return null;
+        return fetch(t.stream, { mode: 'cors' }).then(function (res) {
+          if (res && res.ok) return c.put(t.stream, res.clone());
+        });
+      });
+    }).catch(function () {});
+  }
+
+  function prefetchNext() {
+    try {
+      if (!state.queue.length) return;
+      var i = state.shuffle ? Math.floor(Math.random() * state.queue.length) : state.index + 1;
+      if (i >= state.queue.length) i = 0;
+      var nt = byId[state.queue[i]];
+      if (!nt || nt.id === (current() || {}).id) return;
+      if (prefetchEl.dataset.id !== nt.id) {
+        prefetchEl.dataset.id = nt.id;
+        prefetchEl.src = nt.stream;
+        cacheTrack(nt);
+      }
+    } catch (e) {}
+  }
 
   function setQueue(ids, startIndex) {
     state.queue = ids.slice();
@@ -115,6 +186,7 @@
 
   function playTrack(track, list) {
     if (!track) return;
+    markPlayStart();
     var ids = (list && list.length) ? list.map(function (t) { return t.id; }) : [track.id];
     var idx = ids.indexOf(track.id);
     setQueue(ids, idx < 0 ? 0 : idx);
@@ -124,13 +196,27 @@
   function loadCurrent(autoplay) {
     var t = current();
     if (!t) return;
-    audio.src = t.stream;
+    var same = audio.dataset.trackId === t.id && audio.src;
+    if (!same) {
+      audio.dataset.trackId = t.id;
+      setLoading(true);
+      markPlayStart();
+      getCachedURL(t).then(function (cached) {
+        if (audio.dataset.trackId !== t.id) return;
+        audio.src = cached || t.stream;
+        audio.load();
+        if (autoplay) audio.play().catch(function () {});
+        if (!cached) cacheTrack(t);
+      });
+      prefetchNext();
+    }
     audio.volume = state.muted ? 0 : state.volume;
     renderNowPlaying();
     renderQueue();
     markPlayingRow();
     if (autoplay) {
       audio.play().catch(function () {
+        setLoading(false);
         toast('تعذّر التشغيل — جرّب أغنية أخرى');
       });
     }
@@ -194,6 +280,13 @@
     var end = audio.buffered.end(audio.buffered.length - 1);
     $('#progressBuf').style.width = (end / audio.duration) * 100 + '%';
   });
+  audio.addEventListener('playing', function () {
+    setLoading(false);
+    recordTTFA();
+    prefetchNext();
+  });
+  audio.addEventListener('canplay', function () { setLoading(false); });
+  audio.addEventListener('waiting', function () { setLoading(true); });
   audio.addEventListener('play', function () {
     player.dataset.playing = 'true';
     markPlayingRow();
@@ -205,6 +298,15 @@
   });
   audio.addEventListener('ended', function () { next(true); });
   audio.addEventListener('error', function () {
+    var t = current();
+    if (t && t.archive && audio.dataset.triedFallback !== t.id && audio.src.indexOf(t.archive) < 0) {
+      audio.dataset.triedFallback = t.id;
+      audio.src = t.archive;
+      audio.load();
+      audio.play().catch(function () {});
+      return;
+    }
+    setLoading(false);
     if (audio.src) toast('تعذّر تحميل المقطع — تحقّق من الاتصال');
   });
   audio.addEventListener('loadedmetadata', function () {
