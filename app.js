@@ -173,7 +173,6 @@
       if (prefetchEl.dataset.id !== nt.id) {
         prefetchEl.dataset.id = nt.id;
         prefetchEl.src = nt.stream;
-        cacheTrack(nt);
       }
     } catch (e) {}
   }
@@ -201,13 +200,9 @@
       audio.dataset.trackId = t.id;
       setLoading(true);
       markPlayStart();
-      getCachedURL(t).then(function (cached) {
-        if (audio.dataset.trackId !== t.id) return;
-        audio.src = cached || t.stream;
-        audio.load();
-        if (autoplay) audio.play().catch(function () {});
-        if (!cached) cacheTrack(t);
-      });
+      audio.src = t.stream;
+      audio.load();
+      if (autoplay) audio.play().catch(function () {});
       prefetchNext();
     }
     audio.volume = state.muted ? 0 : state.volume;
@@ -845,6 +840,9 @@
   $('#shuffleBtn').classList.toggle('active', state.shuffle);
   $('#repeatBtn').classList.toggle('active', state.repeat !== 'off');
   route();
+  setTimeout(function () {
+    try { if (CATALOG[0] && !state.queue.length) { prefetchEl.src = CATALOG[0].stream; } } catch (e) {}
+  }, 800);
   if (state.queue.length && state.index >= 0) {
     var t = current();
     if (t) { audio.src = t.stream; renderNowPlaying(); renderQueue(); }
