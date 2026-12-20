@@ -1,6 +1,6 @@
 import json, os, subprocess, sys, concurrent.futures
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.abspath(__file__))
 cat = json.load(open(os.path.join(ROOT, 'catalog.json')))
 outdir = os.path.join(ROOT, 'audio')
 os.makedirs(outdir, exist_ok=True)
