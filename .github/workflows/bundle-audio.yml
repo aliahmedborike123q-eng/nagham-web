@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - catalog.json
+      - bundle.py
+      - .github/workflows/bundle-audio.yml
   workflow_dispatch:
 permissions:
   contents: write
